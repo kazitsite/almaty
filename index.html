@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>OPEN WORLD: ALMATY</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101820;color:#fff;font-family:Arial,sans-serif}
+#game{position:fixed;inset:0}canvas{display:block}
+.hud{position:fixed;z-index:3;pointer-events:none;text-shadow:0 2px 8px #000}
+.brand{top:18px;left:18px;font-weight:900;letter-spacing:2px;font-size:clamp(15px,2.5vw,24px)}
+.brand small{display:block;font-size:10px;letter-spacing:3px;color:#b9c9d0;margin-top:5px}
+.stats{right:18px;top:18px;text-align:right;font-weight:700}
+.stats strong{font-size:clamp(25px,4vw,40px)}.stats span{display:block;font-size:11px;color:#cbd5d9;letter-spacing:2px}
+.location{left:18px;bottom:20px;font-size:12px;letter-spacing:1.5px;color:#d9e4e8}
+.help{right:18px;bottom:18px;text-align:right;font-size:11px;line-height:1.7;color:#e1e9ec}
+.pill{display:inline-block;border:1px solid #ffffff66;border-radius:6px;padding:4px 7px;margin:2px;background:#10182088}
+#start{position:fixed;z-index:5;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(120deg,#101820dd,#172c35aa)}
+.panel{width:min(460px,90vw);padding:30px;border:1px solid #ffffff35;border-radius:18px;background:#101820df;box-shadow:0 20px 80px #0009}
+.panel h1{font-size:clamp(28px,7vw,48px);line-height:.95;margin:0 0 12px;letter-spacing:-2px}
+.panel p{color:#c1cdd1;line-height:1.55;font-size:14px}
+button{border:0;border-radius:9px;background:#d5e7e8;color:#102027;font-weight:800;padding:14px 22px;font-size:14px;cursor:pointer}
+.note{font-size:11px!important;color:#8fa2a9!important}
+#touch{display:none;position:fixed;z-index:4;bottom:75px;left:50%;transform:translateX(-50%);gap:10px}
+#touch button{background:#152b35bb;color:white;border:1px solid #ffffff55;padding:15px 20px}
+@media(max-width:700px){.help{display:none}#touch{display:flex}.location{bottom:20px}}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div class="hud brand">OPEN WORLD: ALMATY<small>KAZAKHSTAN • FREE ROAM</small></div>
+<div class="hud stats"><strong id="speed">000</strong><span>KM/H</span></div>
+<div class="hud location" id="location">АЛМАТЫ · ЦЕНТР ГОРОДА</div>
+<div class="hud help"><span class="pill">W</span><span class="pill">A</span><span class="pill">S</span><span class="pill">D</span> движение<br><span class="pill">SPACE</span> тормоз · <span class="pill">R</span> сброс</div>
+<div id="touch"><button id="left">◀</button><button id="gas">▲</button><button id="brake">▼</button><button id="right">▶</button></div>
+<div id="start"><div class="panel">
+<h1>OPEN WORLD<br>ALMATY</h1>
+<p>Исследуй город, прокатись по улицам и посмотри на горы. Это первая браузерная 3D-версия проекта.</p>
+<button id="play">НАЧАТЬ ИГРУ</button>
+<p class="note">Прототип: тестовая карта и условные здания. Реальные районы и достопримечательности будут добавляться поэтапно.</p>
+</div></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const mount=document.querySelector('#game');
+const scene=new THREE.Scene(); scene.background=new THREE.Color(0x9db8c4); scene.fog=new THREE.Fog(0x9db8c4,90,330);
+const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,700);
+const renderer=new THREE.WebGLRenderer({antialias:true}); renderer.setPixelRatio(Math.min(devicePixelRatio,1.6)); renderer.setSize(innerWidth,innerHeight); renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap; mount.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xe8f5ff,0x5a665f,2));
+const sun=new THREE.DirectionalLight(0xfff1d6,2.2); sun.position.set(-70,110,50); sun.castShadow=true; sun.shadow.mapSize.set(1024,1024); scene.add(sun);
+const mat=(c,r=.85)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(500,500),mat(0x66765f)); ground.rotation.x=-Math.PI/2; ground.position.y=-.12; ground.receiveShadow=true; scene.add(ground);
+// Distant Alatau mountain silhouette
+for(let i=0;i<18;i++){const h=24+Math.random()*32,w=24+Math.random()*35;const m=new THREE.Mesh(new THREE.ConeGeometry(w,h,5),mat(i%3?0x687f88:0x82949a));m.position.set(-190+i*23,h/2-3,-185);m.rotation.y=Math.random();scene.add(m)}
+// City blocks, roads and avenue grid
+const roadMat=mat(0x252d32), lineMat=mat(0xd9d6bd), sidewalk=mat(0x9b9c91);
+function road(x,z,w,d){let o=new THREE.Mesh(new THREE.BoxGeometry(w,.12,d),roadMat);o.position.set(x,0,z);o.receiveShadow=true;scene.add(o)}
+for(let p=-180;p<=180;p+=60){road(p,0,13,390);road(0,p,390,13);
+ let a=new THREE.Mesh(new THREE.BoxGeometry(.22,.04,390),lineMat);a.position.set(p, .09,0);scene.add(a);
+ let b=new THREE.Mesh(new THREE.BoxGeometry(390,.04,.22),lineMat);b.position.set(0,.09,p);scene.add(b);
+}
+const buildingMats=[0xbbb9b0,0xc7c1b4,0x87999d,0xd0c9b8,0x8a9690,0xb6b8b4].map(c=>mat(c));
+for(let x=-165;x<=165;x+=30)for(let z=-165;z<=165;z+=30){
+ if(Math.abs(x%60)<14||Math.abs(z%60)<14)continue;
+ const h=9+Math.random()*34,w=12+Math.random()*9,d=12+Math.random()*9;
+ const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),buildingMats[Math.floor(Math.random()*buildingMats.length)]);
+ b.position.set(x+(Math.random()-.5)*5,h/2,z+(Math.random()-.5)*5);b.castShadow=true;b.receiveShadow=true;scene.add(b);
+ // window strips
+ const win=mat(0x536b72,.35);
+ for(let y=4;y<h-2;y+=4){const strip=new THREE.Mesh(new THREE.BoxGeometry(w+.03,.65,.05),win);strip.position.set(b.position.x,y,b.position.z+d/2+.03);scene.add(strip)}
+}
+// recognizable central landmark: monument / plaza
+const plaza=new THREE.Mesh(new THREE.CylinderGeometry(12,12,.3,32),mat(0xb9b5a8));plaza.position.set(0,.1,0);scene.add(plaza);
+const column=new THREE.Mesh(new THREE.CylinderGeometry(.8,1.2,13,8),mat(0xd1b98a));column.position.set(0,6.8,0);column.castShadow=true;scene.add(column);
+const statue=new THREE.Mesh(new THREE.ConeGeometry(1.4,3,5),mat(0x5c5548));statue.position.set(0,14.5,0);scene.add(statue);
+// Player car
+const car=new THREE.Group();scene.add(car);
+const body=new THREE.Mesh(new THREE.BoxGeometry(2.2,.8,4.4),mat(0x244f68,.35));body.position.y=.9;body.castShadow=true;car.add(body);
+const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.75,.75,2.1),mat(0x9fb8bf,.3));cabin.position.set(0,1.62,-.25);cabin.castShadow=true;car.add(cabin);
+const wheelMat=mat(0x151719);for(const x of [-1.15,1.15])for(const z of [-1.35,1.35]){const wh=new THREE.Mesh(new THREE.CylinderGeometry(.43,.43,.28,16),wheelMat);wh.rotation.z=Math.PI/2;wh.position.set(x,.48,z);car.add(wh)}
+car.position.set(7,0,18);
+let speed=0,heading=0;const keys={};let running=false;
+function key(e,v){keys[e.toLowerCase()]=v;if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(e.toLowerCase()))e.preventDefault()}
+addEventListener('keydown',e=>key(e.key,true));addEventListener('keyup',e=>key(e.key,false));
+function reset(){car.position.set(7,0,18);heading=0;speed=0}
+document.querySelector('#play').onclick=()=>{running=true;document.querySelector('#start').style.display='none'};
+document.querySelector('#left').onpointerdown=()=>keys.a=true;document.querySelector('#left').onpointerup=()=>keys.a=false;
+document.querySelector('#right').onpointerdown=()=>keys.d=true;document.querySelector('#right').onpointerup=()=>keys.d=false;
+document.querySelector('#gas').onpointerdown=()=>keys.w=true;document.querySelector('#gas').onpointerup=()=>keys.w=false;
+document.querySelector('#brake').onpointerdown=()=>keys.s=true;document.querySelector('#brake').onpointerup=()=>keys.s=false;
+const clock=new THREE.Clock();
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);
+ if(running){
+  if(keys.w||keys.arrowup)speed=Math.min(speed+24*dt,48);else if(keys.s||keys.arrowdown||keys[' '])speed=Math.max(speed-42*dt,-9);else speed*=Math.pow(.985,dt*60);
+  if(Math.abs(speed)>.5){const steer=(keys.a||keys.arrowleft?1:0)-(keys.d||keys.arrowright?1:0);heading+=steer*dt*1.7*Math.sign(speed)*Math.min(Math.abs(speed)/12,1)}
+  car.rotation.y=heading;car.position.x+=Math.sin(heading)*speed*dt;car.position.z+=Math.cos(heading)*speed*dt;
+  car.position.x=THREE.MathUtils.clamp(car.position.x,-205,205);car.position.z=THREE.MathUtils.clamp(car.position.z,-205,205);
+  document.querySelector('#speed').textContent=String(Math.round(Math.abs(speed)*3.2)).padStart(3,'0');
+  document.querySelector('#location').textContent=(Math.abs(car.position.x)<45&&Math.abs(car.position.z)<45?'АЛМАТЫ · ЦЕНТР ГОРОДА':'АЛМАТЫ · ГОРОДСКИЕ УЛИЦЫ');
+  if(keys.r)reset();
+ }
+ const target=new THREE.Vector3(car.position.x,1.2,car.position.z);const behind=new THREE.Vector3(-Math.sin(heading)*10,6.2,-Math.cos(heading)*10);camera.position.lerp(target.clone().add(behind),.09);camera.lookAt(target.clone().add(new THREE.Vector3(0,1.1,0)));
+ renderer.render(scene,camera)}
+animate();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script>
+</body></html>
